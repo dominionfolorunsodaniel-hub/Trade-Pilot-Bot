@@ -7,6 +7,9 @@ const items = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/dashboard/bots", label: "My bots", icon: Bot },
   { href: "/dashboard/bots/new", label: "New bot", icon: Plus },
+  { href: "/dashboard/live", label: "Live chart", icon: ChartCandlestick },
+  { href: "/dashboard/ask", label: "Ask about testing", icon: CircleHelp },
+  { href: "/dashboard/risk", label: "Risk calculator", icon: Shield },
   { href: "/dashboard/analyze", label: "Analyse & test", icon: FlaskConical },
   { href: "/dashboard/activity", label: "Activity", icon: Activity },
   { href: "/dashboard/strategies", label: "Strategies", icon: Library },
@@ -40,7 +43,7 @@ export function DashShell({ user, active, title, children, admin }: { user: Sess
           {children}
         </div>
         <nav className="mobile-nav" aria-label="Main">
-          {nav.slice(0, 5).map((i) => { const I = i.icon; return <Link key={i.href} href={i.href} className={active === i.href ? "active" : ""}><I size={19} />{i.label.split(" ")[0]}</Link>; })}
+          {(admin ? nav.slice(0, 5) : nav.filter((i) => ["/dashboard", "/dashboard/bots", "/dashboard/live", "/dashboard/ask", "/dashboard/settings"].includes(i.href))).map((i) => { const I = i.icon; return <Link key={i.href} href={i.href} className={active === i.href ? "active" : ""}><I size={19} />{i.label.split(" ")[0]}</Link>; })}
           <ActionButton endpoint="/api/auth/logout" label="Out" redirect="/" />
         </nav>
         <footer style={{ padding: "20px 34px" }}>TRADE PILOT BOT · Analysis tool, not financial advice · No profit is guaranteed</footer>
