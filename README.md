@@ -20,14 +20,12 @@ It reads market candles and applies rules-based strategies. By default it report
 5. **UptimeRobot:** monitor `https://YOUR-SITE/api/health` and `https://YOUR-SITE/api/worker/health` (503 when the worker stops).
 6. Delete the old folder `app/API` (capital letters) — it is replaced by `app/api/health`.
 
-## Admin and test accounts (no passwords in code)
-1. Your brother registers normally at `/register` with his own email and password (use a second email for the customer test account).
-2. You promote him with the database: Neon SQL Editor →
-   `UPDATE app_users SET role='admin', email_verified_at=NOW() WHERE lower(email)=lower('brother@example.com');`
-   (or `npx tsx scripts/promote-admin.ts brother@example.com` where DATABASE_URL is set).
-3. As admin he opens Admin → Users and uses **Grant test plan** on the customer account to test plans and limits for N days; "Revoke granted plan" removes it. Test locked strategies by granting Scout, then trying Pilot-level strategies.
-4. Unauthorized access test: a normal user opening `/admin` is redirected, and `POST /api/admin` returns 403.
-First admin: register your own account, then run the SQL above for yourself.
+## Admin and test accounts (credentials stay in environment variables)
+1. Set `ADMIN_EMAIL`, `ADMIN_PASSWORD` (at least 16 characters), and optional `ADMIN_NAME` in Vercel. Keep them server-only; never use `NEXT_PUBLIC_`.
+2. Log in at `/login` using those exact credentials. On the first successful login, the server creates/promotes the account to admin and marks it verified. No Neon SQL promotion is needed for the first admin.
+3. From Admin → Users, grant a trusted brother's separate customer account a test plan for a limited number of days. Use separate admin and customer accounts.
+4. Test unauthorized access: a normal user must be redirected from `/admin`, and `POST /api/admin` must return 403.
+5. Add further admins through the admin user-management screen or the existing `scripts/promote-admin.ts` utility.
 
 ## Broker connections and auto-execution (safety design)
 - Customers paste a Binance API key (Read + Spot trading only). The server asks Binance what the key can do and **rejects the key** if withdrawals, transfers, futures or margin are enabled. It is checked again before every trade; if it changed, the bot pauses.

@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { query, queryOne } from "./db";
 import { hashPassword, newToken, sha256, verifyPassword } from "./auth";
 import { sendTransactionalEmail } from "./email";
@@ -81,4 +82,47 @@ export async function checkLogin(email: string, password: string): Promise<{ id:
   }
   const ok = await verifyPassword(password, u.password_hash);
   return ok ? { id: u.id, disabled: u.disabled } : null;
+}
+
+/** Authenticate the deployment-configured first admin. The password is hashed
+ * before it is stored and is never returned to the browser. */
+export async function authenticateEnvAdmin(email: string, password: string): Promise<{ id: string; disabled: boolean } | null> {
+  const configuredEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const configuredPassword = process.env.ADMIN_PASSWORD;
+  if (!configuredEmail || !configuredPassword || email !== configuredEmail) return null;
+  if (configuredPassword.length < 16) throw new Error("ADMIN_PASSWORD must be at least 16 characters");
+
+  const supplied = Buffer.from(password, "utf8");
+  const expected = Buffer.from(configuredPassword, "utf8");
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return null;
+
+  const displayName = (process.env.ADMIN_NAME?.trim() || "Administrator").slice(0, 60);
+  const existing = await queryOne<{ id: string; password_hash: string }>(
+    "SELECT id, password_hash FROM app_users WHERE lower(email)=lower($1)", [configuredEmail]
+  );
+
+  if (existing) {
+    const passwordUnchanged = await verifyPassword(configuredPassword, existing.password_hash);
+    const nextHash = passwordUnchanged ? existing.password_hash : await hashPassword(configuredPassword);
+    const row = await queryOne<{ id: string; disabled: boolean }>(
+      `UPDATE app_users SET password_hash=$2, display_name=$3, role='admin',
+         email_verified_at=COALESCE(email_verified_at,NOW()), disabled=FALSE, updated_at=NOW()
+       WHERE id=$1 RETURNING id, disabled`,
+      [existing.id, nextHash, displayName]
+    );
+    if (!passwordUnchanged) await query("DELETE FROM sessions WHERE user_id=$1 RETURNING id", [existing.id]);
+    return row ? { id: row.id, disabled: row.disabled } : null;
+  }
+
+  const row = await queryOne<{ id: string; disabled: boolean }>(
+    `INSERT INTO app_users (email, password_hash, display_name, role, email_verified_at, disabled)
+     VALUES ($1,$2,$3,'admin',NOW(),FALSE)
+     ON CONFLICT (lower(email)) DO UPDATE SET
+       password_hash=EXCLUDED.password_hash, role='admin',
+       email_verified_at=COALESCE(app_users.email_verified_at,NOW()),
+       disabled=FALSE, updated_at=NOW()
+     RETURNING id, disabled`,
+    [configuredEmail, await hashPassword(configuredPassword), displayName]
+  );
+  return row ? { id: row.id, disabled: row.disabled } : null;
 }
