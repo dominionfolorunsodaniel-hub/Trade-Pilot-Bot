@@ -1,5 +1,5 @@
--- Trade Pilot Bot — SaaS core schema (idempotent; safe to run more than once).
--- Run in the Neon SQL Editor AFTER db/schema.sql. It does not drop or change existing data.
+-- Trade Pilot Bot — core SaaS schema (idempotent; safe to run more than once).
+-- This migration creates the base tables required by this version. Run it first in the Neon SQL Editor.
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
@@ -222,7 +222,7 @@ CREATE TABLE IF NOT EXISTS app_config (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- extend the existing audit table (created in schema.sql) rather than replacing it
+-- Create/extend the audit table without dropping existing audit records
 CREATE TABLE IF NOT EXISTS audit_logs (
   id BIGSERIAL PRIMARY KEY,
   actor_auth_user_id TEXT,

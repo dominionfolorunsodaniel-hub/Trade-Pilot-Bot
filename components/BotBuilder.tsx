@@ -10,6 +10,7 @@ export type BuilderProps = {
   timeframes: { value: string; allowed: boolean }[];
   strategies: { slug: string; name: string; description: string; instructions: string; minPlan: string; locked: boolean; enabled: boolean; options: OptionDef[] }[];
   maxInstruments: number; minScan: number;
+  canAuto: boolean; connections: { id: string; label: string; environment: string }[];
 };
 
 type SetupResult = { strategy: string; direction: string; zoneType: string; entryLow: number; entryHigh: number; stop: number; targets: number[]; rewardRisk: number; score: number; factors: { name: string; points: number; max: number; met: boolean }[]; reasons: string[]; invalidation: string };
@@ -26,12 +27,16 @@ export function BotBuilder(p: BuilderProps) {
   const [provider, setProvider] = useState(firstProvider?.id ?? "");
   const [symbols, setSymbols] = useState<string[]>([]);
   const [tfs, setTfs] = useState<string[]>([]);
-  const [strategy, setStrategy] = useState(p.strategies.find((s) => !s.locked && s.enabled)?.slug ?? "");
+  const [strategy, setStrategy] = useState((p.strategies.find((s) => s.slug === "auto" && !s.locked && s.enabled) ?? p.strategies.find((s) => !s.locked && s.enabled))?.slug ?? "");
   const strat = p.strategies.find((s) => s.slug === strategy);
   const [settings, setSettings] = useState<Record<string, string | number>>({});
   const [risk, setRisk] = useState({ rewardRisk: 2, stopBufferAtr: 0.2, minScore: 60 });
   const [name, setName] = useState("");
   const [scan, setScan] = useState(Math.max(p.minScan, 60));
+  const [execMode, setExecMode] = useState<"alerts" | "auto">("alerts");
+  const [connectionId, setConnectionId] = useState(p.connections[0]?.id ?? "");
+  const [riskPct, setRiskPct] = useState(0.5);
+  const [maxOpen, setMaxOpen] = useState(1);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [out, setOut] = useState<Out | null>(null);
@@ -65,7 +70,7 @@ export function BotBuilder(p: BuilderProps) {
   async function create() {
     setBusy("create"); setError("");
     try {
-      await post("/api/bots", { name, provider, instruments: symbols, timeframes: tfs, strategy, settings: cleanSettings(), risk, scanMinutes: scan });
+      await post("/api/bots", { name, provider, instruments: symbols, timeframes: tfs, strategy, settings: cleanSettings(), risk, scanMinutes: scan, executionMode: execMode, connectionId: execMode === "auto" ? connectionId : null, riskPerTradePct: riskPct, maxOpenTrades: maxOpen });
       router.push("/dashboard/bots"); router.refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "Failed"); setBusy(""); }
   }
@@ -168,6 +173,17 @@ export function BotBuilder(p: BuilderProps) {
             <label className="field"><span>Minimum confluence score (30–95)</span><input type="number" min={30} max={95} step={5} value={risk.minScore} onChange={(e) => setRisk({ ...risk, minScore: Number(e.target.value) })} /><small>Higher = fewer, more selective signals. The score counts rules met; it is not a probability.</small></label>
             {wizard && <>
               <label className="field"><span>Bot name</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="e.g. Gold 4H swings" /></label>
+              <label className="field"><span>What should the bot do with a setup?</span>
+                <select value={execMode} onChange={(e) => setExecMode(e.target.value as "alerts" | "auto")}>
+                  <option value="alerts">Send me alerts only (recommended)</option>
+                  <option value="auto" disabled={!p.canAuto || p.connections.length === 0}>Trade my connected Binance account automatically</option>
+                </select>
+                <small>{p.canAuto ? (p.connections.length ? "Auto mode places spot BUY orders with a stop-loss and take-profit. It can never withdraw funds. Longs only; shorts are alert-only on spot." : "Connect a Binance account on the Brokers page first.") : "Auto-execution is included from the Pilot plan upward."}</small></label>
+              {execMode === "auto" && <>
+                <label className="field"><span>Binance account</span><select value={connectionId} onChange={(e) => setConnectionId(e.target.value)}>{p.connections.map((c) => <option key={c.id} value={c.id}>{c.label} ({c.environment})</option>)}</select></label>
+                <label className="field"><span>Risk per trade (% of free USDT)</span><input type="number" min={0.1} max={2} step={0.1} value={riskPct} onChange={(e) => setRiskPct(Number(e.target.value))} /><small>If the stop-loss is hit you lose about this share of your free USDT. Start at 0.5% or lower.</small></label>
+                <label className="field"><span>Max open trades</span><input type="number" min={1} max={5} step={1} value={maxOpen} onChange={(e) => setMaxOpen(Number(e.target.value))} /></label>
+              </>}
               <label className="field"><span>Scan every (minutes)</span><input type="number" min={p.minScan} max={1440} step={5} value={scan} onChange={(e) => setScan(Number(e.target.value))} /><small>Your plan scans at most every {p.minScan} minutes.</small></label>
             </>}
           </div>
@@ -183,6 +199,7 @@ export function BotBuilder(p: BuilderProps) {
               <dt>Strategy</dt><dd>{strat?.name}</dd>
               <dt>Risk</dt><dd>R:R {risk.rewardRisk} · stop buffer {risk.stopBufferAtr} ATR · min score {risk.minScore}</dd>
               <dt>Scan</dt><dd>every {scan} min</dd>
+              <dt>Mode</dt><dd>{execMode === "auto" ? `Auto-trade (risk ${riskPct}% per trade, max ${maxOpen} open)` : "Alerts only"}</dd>
             </dl>
             <p className="muted">Saving creates the profile in a stopped state. Start it from your bots page. The bot analyses and reports; it does not place orders.</p>
           </div>

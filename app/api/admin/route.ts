@@ -57,7 +57,7 @@ export const POST = route({ auth: "admin", limit: { name: "admin", max: 200, sec
       return done("plan", "all", { created: plans.length });
     }
     case "strategy.update": {
-      const slug = code(body.slug, "Strategy"); if (!STRATEGY_META[slug]) throw new HttpError(404, "Strategy not found");
+      const slug = code(body.slug, "Strategy"); if (!STRATEGY_META[slug] && slug !== "auto") throw new HttpError(404, "Strategy not found");
       const minPlan = code(body.minPlan, "Plan"); if (!(await queryOne("SELECT code FROM plans WHERE code=$1", [minPlan]))) throw new HttpError(404, "Plan not found");
       await query("UPDATE strategies SET enabled=$2, min_plan_code=$3 WHERE slug=$1 RETURNING slug", [slug, bool(body.enabled), minPlan]);
       return done("strategy", slug, { enabled: bool(body.enabled), minPlan });

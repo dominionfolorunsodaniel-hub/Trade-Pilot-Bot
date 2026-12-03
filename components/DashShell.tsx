@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, Bot, ChartCandlestick, CircleHelp, CreditCard, FlaskConical, LayoutDashboard, Library, LogOut, Plus, Settings, Shield } from "lucide-react";
+import { Activity, Bot, ChartCandlestick, CircleHelp, CreditCard, FlaskConical, LayoutDashboard, KeyRound, Library, LogOut, Plus, Settings, Shield } from "lucide-react";
 import type { SessionUser } from "../lib/auth";
 import { ActionButton } from "./Form";
 
@@ -10,6 +10,7 @@ const items = [
   { href: "/dashboard/analyze", label: "Analyse & test", icon: FlaskConical },
   { href: "/dashboard/activity", label: "Activity", icon: Activity },
   { href: "/dashboard/strategies", label: "Strategies", icon: Library },
+  { href: "/dashboard/connections", label: "Brokers", icon: KeyRound },
   { href: "/dashboard/billing", label: "Billing", icon: CreditCard },
   { href: "/dashboard/settings", label: "Settings", icon: Settings }
 ];

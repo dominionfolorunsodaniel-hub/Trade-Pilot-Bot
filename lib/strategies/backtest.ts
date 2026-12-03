@@ -7,16 +7,16 @@ export type Trade = { openedAt: number; closedAt: number; direction: "long" | "s
 export type BacktestResult = {
   candles: number; from: number; to: number; signals: number; unfilled: number; trades: number;
   wins: number; losses: number; winRate: number | null; avgR: number | null; totalR: number; maxDrawdownR: number;
-  profitFactor: number | null; tradeList: Trade[]; caveats: string[];
+  profitFactor: number | null; tradeList: Trade[]; caveats: string[]; allTrades?: Trade[];
 };
 
 /**
  * Walk-forward backtest: at each candle the strategy only sees candles up to that point.
  * Zone setups use a limit order at the zone midpoint (expires after 10 candles); reference
  * setups enter at the next candle open. If stop and target are hit in the same candle the
- * stop is assumed first. No spread, commission or slippage is modelled.
+ * stop is assumed first; a target is never credited on the candle where a limit order fills. No spread, commission or slippage is modelled.
  */
-export function backtest(slug: string, candles: Candle[], settings: Settings, risk: RiskSettings, maxTrades = 200): BacktestResult {
+export function backtest(slug: string, candles: Candle[], settings: Settings, risk: RiskSettings, maxTrades = 200, keepAll = false): BacktestResult {
   const warm = STRATEGY_META[slug]?.minCandles ?? 120;
   const trades: Trade[] = [];
   let signals = 0, unfilled = 0, i = warm;
@@ -42,7 +42,9 @@ export function backtest(slug: string, candles: Candle[], settings: Settings, ri
     for (let k = fillIdx; k <= Math.min(fillIdx + 50, candles.length - 1); k++) {
       const c = candles[k];
       const hitStop = long ? c.l <= s.stop : c.h >= s.stop;
-      const hitTarget = long ? c.h >= target : c.l <= target;
+      // On the candle where a LIMIT order fills we cannot know whether the high came before or after the fill,
+      // so a target hit on that candle is not credited (avoids look-ahead bias). Stops stay conservative.
+      const hitTarget = k === fillIdx && s.zoneType === "zone" ? false : long ? c.h >= target : c.l <= target;
       if (hitStop) { exit = "stop"; r = -1; closeIdx = k; done = true; break; }
       if (hitTarget) { exit = "target"; r = risk.rewardRisk; closeIdx = k; done = true; break; }
     }
@@ -66,6 +68,7 @@ export function backtest(slug: string, candles: Candle[], settings: Settings, ri
     totalR: round(totalR), maxDrawdownR: round(dd),
     profitFactor: grossLoss > 0 ? round(grossWin / grossLoss) : null,
     tradeList: trades.slice(-50),
+    ...(keepAll ? { allTrades: trades } : {}),
     caveats: [
       "Historical results do not predict future results.",
       "No spread, commission, swap or slippage is included, so real results would be lower.",

@@ -24,11 +24,12 @@ export default async function Billing({ searchParams }: { searchParams: Promise<
       <div className="panel">
         <div className="muted small">Current status</div>
         <h2 style={{ margin: "6px 0" }}>{ent.planName ?? "No active subscription"} {ent.status !== "none" && <span className={`badge ${ent.status === "active" ? "ok" : "warn"}`}>{ent.status.replace("_", " ")}</span>}</h2>
-        {ent.periodEnd && <p className="muted">{ent.cancelAtPeriodEnd ? "Access ends" : "Current period ends"} {when(ent.periodEnd)}{ent.source === "admin_grant" ? " (granted by an administrator)" : ""}.</p>}
+        {ent.source === "admin_role" && <p className="muted">You are an administrator: every plan limit and feature is unlocked for your account.</p>}
+        {ent.periodEnd && ent.source !== "admin_role" && <p className="muted">{ent.cancelAtPeriodEnd ? "Access ends" : "Current period ends"} {when(ent.periodEnd)}{ent.source === "admin_grant" ? " (granted by an administrator)" : ""}.</p>}
         {ent.status === "past_due" && <p className="msg err">The last renewal payment failed. Update your card to keep access after the period ends.</p>}
         <div className="row">
           {cardBilled && <ActionButton endpoint="/api/billing/manage" label="Update card" />}
-          {ent.planName && !ent.cancelAtPeriodEnd && <ActionButton endpoint="/api/billing/cancel" label="Cancel subscription" danger confirm="Cancel? You keep access until the end of the period you paid for." />}
+          {ent.planName && ent.source !== "admin_role" && !ent.cancelAtPeriodEnd && <ActionButton endpoint="/api/billing/cancel" label="Cancel subscription" danger confirm="Cancel? You keep access until the end of the period you paid for." />}
         </div>
         <p className="muted small">How to cancel: press “Cancel subscription” above. It stops future charges immediately; your plan remains active until the date shown. You can also cancel from the Paystack link in your payment emails, or contact support.</p>
       </div>

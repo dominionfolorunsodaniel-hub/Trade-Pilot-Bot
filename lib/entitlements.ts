@@ -3,7 +3,7 @@ import { STRATEGY_META, validateRisk, validateSettings, ALL_TIMEFRAMES } from ".
 
 export type PlanLimits = {
   max_bots: number; max_instruments_per_bot: number; max_backtests_per_day: number;
-  min_scan_minutes: number; priority: number; timeframes: string[];
+  min_scan_minutes: number; priority: number; timeframes: string[]; auto_trade?: boolean;
 };
 
 export type Entitlement = {
@@ -15,6 +15,14 @@ const NONE: Entitlement = { planCode: null, planName: null, rank: 0, limits: nul
 
 /** The ONLY source of truth for what a user may do. Computed from the database on every request. */
 export async function getEntitlement(userId: string): Promise<Entitlement> {
+  // Admins have unlimited access to every feature; they are never blocked by plan limits.
+  const who = await queryOne<{ role: string }>("SELECT role FROM app_users WHERE id = $1", [userId]);
+  if (who?.role === "admin") {
+    return {
+      planCode: "admin", planName: "Admin (unlimited)", rank: 99, status: "active", periodEnd: "2099-12-31T00:00:00Z", cancelAtPeriodEnd: false, source: "admin_role",
+      limits: { max_bots: 1000, max_instruments_per_bot: 50, max_backtests_per_day: 100000, min_scan_minutes: 5, priority: 99, timeframes: [...ALL_TIMEFRAMES], auto_trade: true }
+    };
+  }
   const row = await queryOne<{ plan_code: string; name: string; rank: number; limits: PlanLimits; status: string; current_period_end: string; cancel_at_period_end: boolean; source: string }>(
     `SELECT s.plan_code, p.name, p.rank, p.limits, s.status, s.current_period_end, s.cancel_at_period_end, s.source
        FROM subscriptions s JOIN plans p ON p.code = s.plan_code
@@ -45,11 +53,13 @@ export async function listStrategies(): Promise<StrategyRow[]> {
 export type BotInput = {
   name: string; provider: string; instruments: string[]; timeframes: string[]; strategy: string;
   settings: unknown; risk: unknown; scanMinutes: number;
+  executionMode?: string; connectionId?: string | null; riskPerTradePct?: number; maxOpenTrades?: number; notifyEmail?: boolean;
 };
 
 export type CleanBot = {
   name: string; provider: string; marketType: string; instruments: string[]; timeframes: string[];
   strategy: string; settings: Record<string, string | number>; risk: ReturnType<typeof validateRisk>; scanMinutes: number;
+  executionMode: "alerts" | "auto"; connectionId: string | null; riskPerTradePct: number; maxOpenTrades: number; notifyEmail: boolean;
 };
 
 /**
@@ -63,8 +73,8 @@ export async function validateBot(userId: string, input: BotInput, ent: Entitlem
   if (name.length < 2 || name.length > 60) throw new Error("Bot name must be 2-60 characters");
 
   const strat = (await listStrategies()).find((s) => s.slug === input.strategy);
-  if (!strat || !STRATEGY_META[strat.slug]) throw new Error("Unknown strategy");
-  if (!strat.enabled) throw new EntitlementError("This strategy is currently disabled.");
+  if (!strat || (!STRATEGY_META[strat.slug] && strat.slug !== "auto")) throw new Error("Unknown strategy");
+  if (!strat.enabled && ent.source !== "admin_role") throw new EntitlementError("This strategy is currently disabled.");
   if (strat.min_rank > ent.rank) throw new EntitlementError(`${strat.name} requires the ${strat.min_plan_code[0].toUpperCase() + strat.min_plan_code.slice(1)} plan or higher.`);
 
   if (!Array.isArray(input.instruments) || input.instruments.length < 1) throw new Error("Choose at least one instrument");
@@ -99,10 +109,27 @@ export async function validateBot(userId: string, input: BotInput, ent: Entitlem
   if (count && Number(count.n) >= lim.max_bots) throw new EntitlementError(`Your plan allows ${lim.max_bots} bot profile(s).`);
 
   let settings, risk;
-  try { settings = validateSettings(strat.slug, input.settings); risk = validateRisk(input.risk); }
+  try { settings = strat.slug === "auto" ? {} : validateSettings(strat.slug, input.settings); risk = validateRisk(input.risk); }
   catch (e) { throw new Error(e instanceof Error ? e.message : "Invalid settings"); }
 
-  return { name, provider: input.provider, marketType: [...markets][0], instruments, timeframes: [...new Set(input.timeframes)], strategy: strat.slug, settings, risk, scanMinutes: scan };
+  // ---- execution mode (default: alerts only) ----
+  const mode = input.executionMode === "auto" ? "auto" : "alerts";
+  let connectionId: string | null = null;
+  const riskPct = input.riskPerTradePct === undefined ? 0.5 : Number(input.riskPerTradePct);
+  const maxOpen = input.maxOpenTrades === undefined ? 1 : Number(input.maxOpenTrades);
+  if (!(riskPct >= 0.1 && riskPct <= 2)) throw new Error("Risk per trade must be between 0.1% and 2%");
+  if (!Number.isInteger(maxOpen) || maxOpen < 1 || maxOpen > 5) throw new Error("Max open trades must be 1-5");
+  if (mode === "auto") {
+    if (!lim.auto_trade) throw new EntitlementError("Auto-execution is not included in your plan.");
+    if (input.provider !== "binance") throw new Error("Auto-execution currently supports Binance only.");
+    if (!instruments.every((x) => x.endsWith("USDT"))) throw new Error("Auto-execution trades USDT spot pairs only.");
+    if (!input.connectionId) throw new Error("Choose a connected Binance account for auto-execution.");
+    const c = await queryOne("SELECT id FROM broker_connections WHERE id = $1::uuid AND user_id = $2", [input.connectionId, userId]);
+    if (!c) throw new Error("Broker connection not found.");
+    connectionId = input.connectionId;
+  }
+  return { name, provider: input.provider, marketType: [...markets][0], instruments, timeframes: [...new Set(input.timeframes)], strategy: strat.slug, settings, risk, scanMinutes: scan,
+    executionMode: mode, connectionId, riskPerTradePct: riskPct, maxOpenTrades: maxOpen, notifyEmail: input.notifyEmail !== false };
 }
 
 export async function backtestsToday(userId: string): Promise<number> {
@@ -111,5 +138,6 @@ export async function backtestsToday(userId: string): Promise<number> {
 }
 
 export function toBotInput(b: Record<string, unknown>): BotInput {
-  return { name: b.name as string, provider: b.provider as string, instruments: b.instruments as string[], timeframes: b.timeframes as string[], strategy: b.strategy as string, settings: b.settings, risk: b.risk, scanMinutes: Number(b.scanMinutes) };
+  return { name: b.name as string, provider: b.provider as string, instruments: b.instruments as string[], timeframes: b.timeframes as string[], strategy: b.strategy as string, settings: b.settings, risk: b.risk, scanMinutes: Number(b.scanMinutes),
+    executionMode: b.executionMode as string | undefined, connectionId: (b.connectionId as string | undefined) || null, riskPerTradePct: b.riskPerTradePct === undefined ? undefined : Number(b.riskPerTradePct), maxOpenTrades: b.maxOpenTrades === undefined ? undefined : Number(b.maxOpenTrades), notifyEmail: b.notifyEmail as boolean | undefined };
 }

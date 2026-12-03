@@ -13,7 +13,7 @@ export default async function NewBot() {
   const ent = await getEntitlement(user.id);
   return (
     <DashShell user={user} active="/dashboard/bots/new" title="Create a bot">
-      {!ent.limits ? <div className="panel"><p>You need an active subscription to create a bot.</p><Link className="primary-button" href="/pricing">See plans</Link></div> : <BotBuilder {...await getBuilderProps(ent, "wizard")} />}
+      {!ent.limits ? <div className="panel"><p>You need an active subscription to create a bot.</p><Link className="primary-button" href="/pricing">See plans</Link></div> : <BotBuilder {...await getBuilderProps(ent, "wizard", user.id)} />}
     </DashShell>
   );
 }

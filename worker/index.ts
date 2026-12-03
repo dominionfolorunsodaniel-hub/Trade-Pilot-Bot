@@ -11,6 +11,7 @@ import { hostname } from "node:os";
 import { query } from "../lib/db";
 import { enqueue, claimJob, completeJob, failJob, recoverStaleJobs, heartbeat } from "../lib/queue";
 import { scanBot } from "../lib/analysis";
+import { executeSetup, syncOpenOrders } from "../lib/execution";
 
 const WORKER_ID = `${hostname()}-${process.pid}`;
 const startedAt = Date.now();
@@ -43,6 +44,7 @@ async function schedule() {
         LIMIT 200`
     );
     for (const b of due) await enqueue("scan_bot", { botId: b.id }, { dedupeKey: `scan:${b.id}`, priority: Number(b.priority) });
+    await enqueue("sync_orders", {}, { dedupeKey: "sync_orders", runAt: new Date(Date.now() + 120_000) });
     await enqueue("maintenance", {}, { dedupeKey: "maintenance", runAt: new Date(Date.now() + 3600_000) });
     if (due.length) log("info", "scheduled scans", { count: due.length });
   } catch (e) {
@@ -66,6 +68,16 @@ async function runJob(job: { id: string; kind: string; payload: Record<string, u
     case "scan_bot": {
       const r = await scanBot(String(job.payload.botId));
       log("info", "bot scanned", { botId: job.payload.botId, ...r });
+      return;
+    }
+    case "execute_setup": {
+      const r = await executeSetup(String(job.payload.analysisId));
+      log("info", "execution result", { analysisId: job.payload.analysisId, result: r });
+      return;
+    }
+    case "sync_orders": {
+      const n = await syncOpenOrders();
+      if (n) log("info", "orders closed", { count: n });
       return;
     }
     case "maintenance":
