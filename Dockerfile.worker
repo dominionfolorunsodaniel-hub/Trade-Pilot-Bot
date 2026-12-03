@@ -1,0 +1,11 @@
+# Worker image (Railway / Fly.io / any Docker host). The website itself stays on Vercel.
+FROM node:22-slim
+WORKDIR /app
+COPY package.json package-lock.json* ./
+RUN npm install --omit=dev
+COPY lib ./lib
+COPY worker ./worker
+COPY tsconfig.json ./
+ENV NODE_ENV=production
+EXPOSE 8080
+CMD ["npx", "tsx", "worker/index.ts"]

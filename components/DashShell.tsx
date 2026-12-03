@@ -1,0 +1,50 @@
+import Link from "next/link";
+import { Activity, Bot, ChartCandlestick, CircleHelp, CreditCard, FlaskConical, LayoutDashboard, Library, LogOut, Plus, Settings, Shield } from "lucide-react";
+import type { SessionUser } from "../lib/auth";
+import { ActionButton } from "./Form";
+
+const items = [
+  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/dashboard/bots", label: "My bots", icon: Bot },
+  { href: "/dashboard/bots/new", label: "New bot", icon: Plus },
+  { href: "/dashboard/analyze", label: "Analyse & test", icon: FlaskConical },
+  { href: "/dashboard/activity", label: "Activity", icon: Activity },
+  { href: "/dashboard/strategies", label: "Strategies", icon: Library },
+  { href: "/dashboard/billing", label: "Billing", icon: CreditCard },
+  { href: "/dashboard/settings", label: "Settings", icon: Settings }
+];
+
+export function DashShell({ user, active, title, children, admin }: { user: SessionUser; active: string; title: string; children: React.ReactNode; admin?: boolean }) {
+  const nav = admin ? [{ href: "/admin", label: "Admin", icon: Shield }, { href: "/dashboard", label: "Customer view", icon: LayoutDashboard }] : [...items, ...(user.role === "admin" ? [{ href: "/admin", label: "Admin", icon: Shield }] : [])];
+  return (
+    <main className="app-shell">
+      <aside className="sidebar">
+        <Link className="brand" href="/"><span className="brand-mark"><ChartCandlestick size={22} /></span><span>TRADE PILOT <b>BOT</b></span></Link>
+        <div className="side-label">{admin ? "ADMIN" : "WORKSPACE"}</div>
+        {nav.map((i) => { const I = i.icon; return <Link key={i.href} href={i.href} className={`nav-item ${active === i.href ? "active" : ""}`}><I size={18} /> {i.label}</Link>; })}
+        <div className="side-bottom">
+          <Link className="nav-item" href="/legal/risk"><CircleHelp size={18} /> Risk & help</Link>
+          <div style={{ padding: "6px 12px" }}><ActionButton endpoint="/api/auth/logout" label="Sign out" redirect="/" /></div>
+        </div>
+      </aside>
+      <section className="main-area">
+        <header className="topbar">
+          <div className="mobile-brand">TRADE PILOT <b>BOT</b></div>
+          <div className="crumb">{admin ? "Admin" : "Workspace"} › <strong>{title}</strong></div>
+          <div className="top-actions"><span className="muted small">{user.email}</span><div className="avatar">{(user.display_name || user.email)[0].toUpperCase()}</div></div>
+        </header>
+        <div className="content">
+          {!user.email_verified_at && !admin && <div className="banner">Your email is not verified yet. Verification is required to create bots, run analysis and subscribe. <ActionButton endpoint="/api/auth/resend" label="Resend verification email" /></div>}
+          <h1 style={{ font: "700 24px Manrope", margin: "0 0 18px" }}>{title}</h1>
+          {children}
+        </div>
+        <nav className="mobile-nav" aria-label="Main">
+          {nav.slice(0, 5).map((i) => { const I = i.icon; return <Link key={i.href} href={i.href} className={active === i.href ? "active" : ""}><I size={19} />{i.label.split(" ")[0]}</Link>; })}
+          <ActionButton endpoint="/api/auth/logout" label="Out" redirect="/" />
+        </nav>
+        <footer style={{ padding: "20px 34px" }}>TRADE PILOT BOT · Analysis tool, not financial advice · No profit is guaranteed</footer>
+      </section>
+    </main>
+  );
+}
+void LogOut;

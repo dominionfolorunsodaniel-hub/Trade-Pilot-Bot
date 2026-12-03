@@ -1,0 +1,32 @@
+{
+  "name": "trade-pilot-bot",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "worker": "tsx worker/index.ts",
+    "test": "tsx tests/strategies.test.ts",
+    "typecheck": "tsc --noEmit",
+    "promote-admin": "tsx scripts/promote-admin.ts",
+    "sync-plans": "tsx scripts/sync-paystack-plans.ts"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.2",
+    "lucide-react": "^0.468.0",
+    "next": "^15.5.6",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "tsx": "^4.20.6"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.6",
+    "@types/react": "^19.1.16",
+    "@types/react-dom": "^19.1.9",
+    "eslint": "^9.37.0",
+    "eslint-config-next": "^15.5.6",
+    "typescript": "^5.9.3"
+  }
+}
