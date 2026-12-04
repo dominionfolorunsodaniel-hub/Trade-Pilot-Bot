@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { query, queryOne } from "./db";
 import { env, appUrl } from "./config";
+import { quality } from "./quality";
 
 async function api(method: string, body: Record<string, unknown>): Promise<any> {
   const token = env("TELEGRAM_BOT_TOKEN");
@@ -34,7 +35,7 @@ export async function unlink(userId: string): Promise<void> {
 }
 
 export function formatAlert(symbol: string, timeframe: string, s: { direction: string; score: number; entryLow: number; entryHigh: number; stop: number; targets: number[]; reasons: string[]; invalidation: string }): string {
-  return [`TRADE PILOT | ${symbol} ${timeframe}`, `${s.direction === "long" ? "🟢 BUY" : "🔴 SELL"} SETUP`, `Rule score: ${s.score}/100 (not a win probability)`, "",
+  return [`TRADE PILOT | ${symbol} ${timeframe}`, `${s.direction === "long" ? "🟢 BUY" : "🔴 SELL"} SETUP`, `Rule score: ${s.score}/100 (not a win probability)`, quality(s).label, "",
     `Entry: ${s.entryLow} – ${s.entryHigh}`, `Stop loss: ${s.stop}`, ...s.targets.map((t, i) => `Target ${i + 1}: ${t}`), "",
     "WHY", ...s.reasons.slice(0, 6).map((r) => `• ${r}`), "", `Cancelled if: ${s.invalidation}`,
     `Chart: https://www.tradingview.com/chart/?symbol=${encodeURIComponent(symbol.replace("/", ""))}`,

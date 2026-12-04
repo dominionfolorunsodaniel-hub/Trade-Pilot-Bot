@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 
 /**
  * Minimal Binance Spot client. It implements ONLY: permission check, balances, price, symbol rules,
- * market buy, OCO sell (take-profit + stop-loss), cancel, and read order. There is deliberately NO
+ * open orders (read), market buy, OCO sell (take-profit + stop-loss), cancel, and read order. There is deliberately NO
  * withdrawal, transfer or margin/futures function anywhere in this codebase.
  */
 export type Env = "live" | "testnet";
@@ -53,6 +53,7 @@ export class Binance {
       belowType: "STOP_LOSS_LIMIT", belowStopPrice: p.stopTrigger, belowPrice: p.stopLimit, belowTimeInForce: "GTC"
     });
   }
+  openOrders() { return this.req<{ orderId: number; symbol: string; side: string; type: string; price: string; stopPrice: string; origQty: string }[]>("GET", "/api/v3/openOrders"); }
   orderList(orderListId: number) { return this.req<{ listOrderStatus: string; listStatusType: string }>("GET", "/api/v3/orderList", { orderListId }); }
 }
 

@@ -17,5 +17,8 @@ export const SUGGESTIONS: Record<string, string> = {
   "/dashboard/strategies": "Beginners: start with Trend following.",
   "/dashboard/billing": "Choose the smallest plan that fits. A bigger plan does not make signals more accurate.",
   "/dashboard/settings": "Turn on 2-step verification first and save your backup codes.",
+  "/dashboard/best": "If it says WAIT, wait.",
+  "/dashboard/history": "Judge the bot only after 30 or more results, including the losses.",
+  "/dashboard/journal": "Set the daily loss limit to 3 or lower and write one note after each practice trade.",
   "/dashboard/more": "New here? Open Learn, then Market check, then Paper trading."
 };

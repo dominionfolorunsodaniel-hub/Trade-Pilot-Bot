@@ -15,7 +15,7 @@ export async function PublicShell({ children }: { children: React.ReactNode }) {
       <header className="pub-header">
         <Link className="brand" href="/" style={{ padding: 0 }}><span className="brand-mark"><ChartCandlestick size={22} /></span><span>TRADE PILOT <b>BOT</b></span></Link>
         <nav className="pub-nav">
-          <Link href="/pricing">Pricing</Link><Link href="/status">System status</Link><Link href="/legal/risk">Risk</Link>
+          <Link href="/demo">Demo</Link><Link href="/pricing">Pricing</Link><Link href="/status">System status</Link><Link href="/legal/risk">Risk</Link>
           {user ? <Link className="primary-button" href="/dashboard">Open dashboard</Link> : <><Link href="/login">Sign in</Link><Link className="primary-button" href="/register">Create account</Link></>}
         </nav>
       </header>

@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { DashShell } from "../../../components/DashShell";
 import { CandleChart, type Level } from "../../../components/CandleChart";
+import { Account } from "../../../components/Account";
+import { Explain } from "../../../components/Explain";
+import { quality } from "../../../lib/quality";
 import { AutoRefresh } from "../../../components/AutoRefresh";
 import { pageUser, when } from "../../../lib/pageAuth";
 import { query, queryOne } from "../../../lib/db";
@@ -11,12 +14,12 @@ import type { Setup } from "../../../lib/strategies/types";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Live chart" };
 
-type Bot = { id: string; name: string; provider: string; instruments: string[]; timeframes: string[]; status: string; strategy_slug: string };
+type Bot = { connection_id: string | null; id: string; name: string; provider: string; instruments: string[]; timeframes: string[]; status: string; strategy_slug: string };
 
 export default async function Live({ searchParams }: { searchParams: Promise<{ bot?: string; s?: string; tf?: string }> }) {
   const user = await pageUser();
   const q = await searchParams;
-  const bots = await query<Bot>("SELECT id::text, name, provider, instruments, timeframes, status, strategy_slug FROM bot_profiles WHERE user_id=$1 ORDER BY created_at DESC", [user.id]);
+  const bots = await query<Bot>("SELECT id::text, connection_id::text, name, provider, instruments, timeframes, status, strategy_slug FROM bot_profiles WHERE user_id=$1 ORDER BY created_at DESC", [user.id]);
   const bot = bots.find((b) => b.id === q.bot) ?? bots[0];
   if (!bot) return <DashShell user={user} active="/dashboard/live" title="Live chart"><div className="panel"><p>Create a bot first to see its chart.</p><Link className="primary-button" href="/dashboard/bots/new">Create a bot</Link></div></DashShell>;
   const symbol = bot.instruments.find((x) => x === q.s) ?? bot.instruments[0];
@@ -31,8 +34,8 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ b
     data = await fetchCandles(bot.provider, inst.provider_symbol, tf, 100);
   } catch (e) { error = e instanceof Error ? e.message : "Could not load the chart"; }
 
-  const a = await queryOne<{ outcome: string; result: { setup?: Setup; notes?: string[]; explanation?: string }; created_at: string }>(
-    "SELECT outcome, result, created_at FROM analyses WHERE user_id=$1 AND bot_id=$2 AND symbol=$3 AND timeframe=$4 ORDER BY created_at DESC LIMIT 1", [user.id, bot.id, symbol, tf]);
+  const a = await queryOne<{ id: string; outcome: string; result: { setup?: Setup; notes?: string[]; explanation?: string }; created_at: string }>(
+    "SELECT id::text, outcome, result, created_at FROM analyses WHERE user_id=$1 AND bot_id=$2 AND symbol=$3 AND timeframe=$4 ORDER BY created_at DESC LIMIT 1", [user.id, bot.id, symbol, tf]);
   const orders = await query<{ id: string; status: string; entry_price: string | null; stop_price: string | null; target_price: string | null }>(
     "SELECT id::text, status, entry_price::text, stop_price::text, target_price::text FROM orders WHERE user_id=$1 AND bot_id=$2 AND symbol=$3 AND status='open' LIMIT 3", [user.id, bot.id, symbol]);
   const setup = a?.outcome === "setup" ? a.result.setup : undefined;
@@ -57,10 +60,13 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ b
         <p className="muted small">Bot “{bot.name}” is {bot.status}. Strategy: {bot.strategy_slug}. {a ? `Last scan ${when(a.created_at)}.` : "No scan yet for this market."}</p>
         {setup && <><p><strong>{setup.direction === "long" ? "Possible BUY (long) setup" : "Possible SELL (short) setup"}</strong>, score {setup.score}/100. This describes the scan time above; price may have moved since.</p>
           <ul>{setup.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>
+          <p><strong>Protection filter:</strong> {quality(setup).label}</p>
           <p><strong>What cancels it:</strong> {setup.invalidation}</p>
           {a?.result.explanation && <p>{a.result.explanation}</p>}</>}
         {a && !setup && <><p>No valid setup. The bot waits until every rule is met.</p><ul>{a.result.notes?.map((n, i) => <li key={i}>{n}</li>)}</ul></>}
       </div>
+      {a && <div className="panel mt"><Explain key={a.id} analysisId={Number(a.id)} /></div>}
+      <Account userId={user.id} connectionId={bot.connection_id} />
       <div className="panel mt"><h2>How to read the chart</h2><ul>
         <li><b>Green candle:</b> price closed higher than it opened. <b>Red:</b> it closed lower. The thin lines show the highest and lowest price.</li>
         <li><b style={{ color: "#6da8ff" }}>Blue:</b> latest closed price.</li>
