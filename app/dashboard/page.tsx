@@ -22,6 +22,8 @@ export default async function Overview() {
     <DashShell user={user} active="/dashboard" title="Overview">
       {notices.map((n) => <div key={n.id} className={`banner ${n.severity === "info" ? "info" : n.severity === "incident" ? "incident" : ""}`}><strong>{n.title}</strong> — {n.body}</div>)}
       {running > 0 && worker && !worker.ok && <div className="banner">The analysis worker has not reported recently, so scheduled scans may be delayed. See <Link href="/status"><u>system status</u></Link>.</div>}
+      <div className="panel" style={{ marginBottom: 16 }}><h2>Getting started</h2>
+        {([["Do the lessons", "/dashboard/learn", false], ["Create your first bot", "/dashboard/bots/new", bots.length > 0], ["Start it", "/dashboard/bots", running > 0], ["Practise a setup on paper", "/dashboard/paper", false], ["Secure your account with 2FA", "/dashboard/settings", false]] as [string, string, boolean][]).map(([t, h, done], i) => <p key={h}>{done ? "✅" : `${i + 1}.`} <Link href={h}><u>{t}</u></Link></p>)}</div>
       <div className="grid3">
         <div className="panel"><div className="muted small">Subscription</div><h2 style={{ margin: "8px 0" }}>{ent.planName ?? "No active plan"}</h2>
           {ent.planName ? <p className="muted small">{ent.status === "past_due" ? "Payment problem: update your card. " : ""}{ent.cancelAtPeriodEnd ? "Ends" : "Renews/ends"} {when(ent.periodEnd)}</p> : <p className="muted small">Choose a plan to create and run bots.</p>}

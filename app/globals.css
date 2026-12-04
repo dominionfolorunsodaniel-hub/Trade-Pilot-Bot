@@ -40,3 +40,12 @@ details summary{cursor:pointer;color:#9db6dc;font-size:12px}
 @media(max-width:560px){.price-grid,.feature-grid,.grid3{grid-template-columns:1fr}.pub-header{padding:14px 16px}.pub-wrap{padding:26px 16px}.pub-wrap h1{font-size:25px}.review{grid-template-columns:1fr}.main-area{padding-bottom:70px}
 .mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:#0a111d;border-top:1px solid var(--border);z-index:10;justify-content:space-around;padding:6px 4px}.mobile-nav a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:#91a0b6;padding:6px 8px}.mobile-nav a.active{color:var(--blue)}
 .form.compact{flex-direction:column;align-items:stretch}}
+
+/* light theme + easier reading */
+:root[data-theme="light"]{--bg:#f4f7fb;--panel:#ffffff;--panel2:#eef3fa;--border:#d6deea;--text:#101828;--muted:#52607a;--blue:#1f63d6;--gold:#9a6b00}
+:root[data-theme="light"] .sidebar,:root[data-theme="light"] .topbar,:root[data-theme="light"] .mobile-nav{background:#fff}
+:root[data-theme="light"] .nav-item:hover,:root[data-theme="light"] .nav-item.active{background:#eaf1fc;color:#101828}
+:root[data-theme="light"] input,:root[data-theme="light"] select,:root[data-theme="light"] textarea{background:#fff;color:#101828}
+:root[data-theme="light"] .ghost-button{color:#101828}
+.suggest{border:1px solid var(--gold);border-radius:12px;padding:12px 14px;margin:0 0 16px;line-height:1.5}
+.sidebar{overflow-y:auto}

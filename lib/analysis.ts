@@ -10,6 +10,7 @@ import { getEntitlement } from "./entitlements";
 import { fmt } from "./strategies/detectors";
 import { enqueue } from "./queue";
 import { notifyUser } from "./notify";
+import { telegramAlert, formatAlert } from "./telegram";
 
 export type BotRow = {
   id: string; user_id: string; name: string; provider: string; instruments: string[]; timeframes: string[];
@@ -85,6 +86,7 @@ export async function analyseOne(bot: BotRow, symbol: string, timeframe: string)
   if (outcome === "setup" && saved[0]) {
     const s = (result as { setup?: { direction: string; score: number; entryLow: number; entryHigh: number; stop: number; targets: number[] } }).setup;
     if (bot.execution_mode === "auto") await enqueue("execute_setup", { analysisId: saved[0].id }, { dedupeKey: `exec:${saved[0].id}`, priority: 100, maxAttempts: 1 });
+    if (s) await telegramAlert(bot.user_id, formatAlert(symbol, timeframe, (result as { setup: Parameters<typeof formatAlert>[2] }).setup));
     if (bot.notify_email !== false && s) await notifyUser(bot.user_id, `Trade Pilot Bot: new ${s.direction} setup on ${symbol} ${timeframe}`, `Bot “${bot.name}” found a ${s.direction} setup (${strategySlug}) on ${symbol} ${timeframe}.\nScore: ${s.score}/100\nEntry: ${fmt(s.entryLow)} – ${fmt(s.entryHigh)}\nStop: ${fmt(s.stop)}\nTargets: ${s.targets.map(fmt).join(" / ")}\n\nThis is a rules-based observation, not a guarantee.`);
   }
   return outcome;
