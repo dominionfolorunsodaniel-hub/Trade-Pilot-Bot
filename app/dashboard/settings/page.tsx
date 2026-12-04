@@ -25,7 +25,9 @@ export default async function Settings() {
         <div className="panel"><h2>Alerts & devices</h2>
           <JsonForm endpoint="/api/settings/account" submit="Apply to all my bots" extra={{ action: "alerts" }} fields={[{ name: "email", label: "Email me when my bots find a setup", type: "checkbox", defaultValue: true }]} />
           <p><ActionButton endpoint="/api/settings/account" body={{ action: "signout-others" }} label="Sign out other devices" /></p></div>
-        <div className="panel"><h2>Telegram alerts</h2><p><a className="primary-button" href="/dashboard/telegram">Open Telegram bot page</a></p></div>
+        <div className="panel"><h2>Telegram alerts</h2><p className="muted small">Step 1: get a code. Step 2: send it to our bot in a private chat. Step 3: tap “I sent it”.</p>
+          <JsonForm endpoint="/api/settings/telegram" submit="1. Get my code" extra={{ action: "code" }} fields={[]} />
+          <p><ActionButton endpoint="/api/settings/telegram" body={{ action: "confirm" }} label="3. I sent it" /> <ActionButton endpoint="/api/settings/telegram" body={{ action: "unlink" }} label="Disconnect" /></p></div>
         <div className="panel"><h2>Contact support</h2>
           <JsonForm endpoint="/api/support" submit="Send message" resetOnSuccess fields={[{ name: "subject", label: "Subject" }, { name: "message", label: "How can we help?", type: "textarea" }]} />
           {msgs.length > 0 && <><h3>Your recent messages</h3><ul className="small">{msgs.map((m) => <li key={m.id}>{m.subject} — {m.status} ({when(m.created_at)})</li>)}</ul></>}</div>
