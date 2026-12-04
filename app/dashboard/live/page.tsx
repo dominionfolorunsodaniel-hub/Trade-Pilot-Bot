@@ -28,7 +28,7 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ b
 
   let data: MarketData | null = null, error = "";
   try {
-    if (!(await rateLimit(`chart:${user.id}`, 4, 60))) throw new Error("Chart refreshed too often. It will try again shortly.");
+    if (!(await rateLimit(`chart:${user.id}`, 20, 60))) throw new Error("Chart refreshed too often. It will try again shortly.");
     const inst = await queryOne<{ provider_symbol: string }>("SELECT provider_symbol FROM instruments WHERE provider=$1 AND symbol=$2", [bot.provider, symbol]);
     if (!inst) throw new Error("Instrument not found");
     data = await fetchCandles(bot.provider, inst.provider_symbol, tf, 100);
