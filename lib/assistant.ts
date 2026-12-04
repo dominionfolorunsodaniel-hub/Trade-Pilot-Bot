@@ -2,7 +2,7 @@ import { env } from "./config";
 import { HttpError } from "./auth";
 
 /** Answers questions about testing the bot. */
-export async function askAboutTesting(question: string): Promise<string> {
+export async function askAboutTesting(question: string, language = "English"): Promise<string> {
   const key = env("GROQ_API_KEY");
   if (!key) throw new HttpError(503, "The assistant is not set up yet.");
   const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -11,7 +11,7 @@ export async function askAboutTesting(question: string): Promise<string> {
     body: JSON.stringify({
       model: env("GROQ_MODEL") ?? "llama-3.3-70b-versatile", temperature: 0.3, max_tokens: 700,
       messages: [
-        { role: "system", content: "You help users of Trade Pilot Bot understand testing: backtests, paper practice, Binance testnet, reading charts and results, and risk. Answer in simple English. Never promise profit, never give buy or sell calls, never ask for passwords or API keys. If you do not know how this app does something, say so." },
+        { role: "system", content: `You help users of Trade Pilot Bot understand testing: backtests, paper practice, Binance testnet, reading charts and results, and risk. Answer in simple ${language}. Never promise profit, never give buy or sell calls, never ask for passwords or API keys. If you do not know how this app does something, say so.` },
         { role: "user", content: question }
       ]
     }),

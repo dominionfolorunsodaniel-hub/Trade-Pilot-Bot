@@ -3,6 +3,7 @@ import { DashShell } from "../../../components/DashShell";
 import { CandleChart, type Level } from "../../../components/CandleChart";
 import { Account } from "../../../components/Account";
 import { Explain } from "../../../components/Explain";
+import { newsFor } from "../../../lib/news";
 import { quality } from "../../../lib/quality";
 import { AutoRefresh } from "../../../components/AutoRefresh";
 import { pageUser, when } from "../../../lib/pageAuth";
@@ -56,6 +57,7 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ b
           <p className="muted small">Last closed candle opened {when(new Date(data.lastClosedAt!))}. Refreshes about every minute; it is not tick-by-tick.</p>
           {data.stale && <div className="banner">This data is old (market closed or feed delayed).</div>}</> : <p className="msg err">{error}</p>}
       </div>
+      <div className="banner mt">{(await newsFor(symbol)).text}</div>
       <div className="panel mt"><h2>What the bot sees</h2>
         <p className="muted small">Bot “{bot.name}” is {bot.status}. Strategy: {bot.strategy_slug}. {a ? `Last scan ${when(a.created_at)}.` : "No scan yet for this market."}</p>
         {setup && <><p><strong>{setup.direction === "long" ? "Possible BUY (long) setup" : "Possible SELL (short) setup"}</strong>, score {setup.score}/100. This describes the scan time above; price may have moved since.</p>

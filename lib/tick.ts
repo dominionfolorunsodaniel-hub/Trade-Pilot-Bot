@@ -5,6 +5,7 @@
 import { query, queryOne } from "./db";
 import { enqueue, completeJob, failJob, recoverStaleJobs, heartbeat, type Job } from "./queue";
 import { scanBot } from "./analysis";
+import { sendWeeklyReports } from "./weekly";
 
 const WORKER_ID = "web-tick";
 
@@ -41,5 +42,6 @@ export async function runTick(budgetMs = 25_000, scan: (botId: string) => Promis
       }
     }
   }
+  if (Date.now() - started < budgetMs) await sendWeeklyReports().catch((e) => console.error("weekly report failed:", e instanceof Error ? e.message : "unknown"));
   return { processed, failed };
 }

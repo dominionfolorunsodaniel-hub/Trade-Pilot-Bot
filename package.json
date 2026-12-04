@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "worker": "tsx worker/index.ts",
-    "test": "tsx tests/strategies.test.ts && tsx tests/platform.test.ts && tsx tests/execution.test.ts && tsx tests/auto.test.ts && tsx tests/twofactor.test.ts && tsx tests/batch2.test.ts && tsx tests/batch3.test.ts",
+    "test": "tsx tests/strategies.test.ts && tsx tests/platform.test.ts && tsx tests/execution.test.ts && tsx tests/auto.test.ts && tsx tests/twofactor.test.ts && tsx tests/batch2.test.ts && tsx tests/batch3.test.ts && tsx tests/batch4.test.ts",
     "typecheck": "tsc --noEmit",
     "promote-admin": "tsx scripts/promote-admin.ts",
     "sync-plans": "tsx scripts/sync-paystack-plans.ts"

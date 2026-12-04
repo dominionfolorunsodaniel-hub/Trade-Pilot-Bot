@@ -20,5 +20,6 @@ export const SUGGESTIONS: Record<string, string> = {
   "/dashboard/best": "If it says WAIT, wait.",
   "/dashboard/history": "Judge the bot only after 30 or more results, including the losses.",
   "/dashboard/journal": "Set the daily loss limit to 3 or lower and write one note after each practice trade.",
+  "/dashboard/anyapp": "Copy setups into a demo account first and check the price and spread.",
   "/dashboard/more": "New here? Open Learn, then Market check, then Paper trading."
 };

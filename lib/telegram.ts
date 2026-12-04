@@ -2,6 +2,8 @@ import { randomBytes } from "node:crypto";
 import { query, queryOne } from "./db";
 import { env, appUrl } from "./config";
 import { quality } from "./quality";
+import { chartPng } from "./chartPng";
+import type { Candle } from "./strategies/types";
 
 async function api(method: string, body: Record<string, unknown>): Promise<any> {
   const token = env("TELEGRAM_BOT_TOKEN");
@@ -49,4 +51,20 @@ export async function telegramAlert(userId: string, text: string): Promise<void>
     const r = await queryOne<{ chat_id: string | null }>("SELECT t.chat_id FROM user_telegram t JOIN app_users u ON u.id=t.user_id WHERE t.user_id=$1 AND NOT u.disabled", [userId]);
     if (r?.chat_id) await api("sendMessage", { chat_id: r.chat_id, text: text.slice(0, 3500) });
   } catch { /* alerts are optional */ }
+}
+
+/** Sends a chart picture to a linked user. Best effort. */
+export async function telegramChart(userId: string, symbol: string, candles: Candle[], s: { entryLow: number; entryHigh: number; stop: number; targets: number[] }): Promise<void> {
+  try {
+    const token = env("TELEGRAM_BOT_TOKEN");
+    if (!token || !candles.length) return;
+    const r = await queryOne<{ chat_id: string | null }>("SELECT t.chat_id FROM user_telegram t JOIN app_users u ON u.id=t.user_id WHERE t.user_id=$1 AND NOT u.disabled", [userId]);
+    if (!r?.chat_id) return;
+    const png = chartPng(candles.slice(-80), [{ price: s.entryLow, color: [232, 200, 120] }, { price: s.entryHigh, color: [232, 200, 120] }, { price: s.stop, color: [255, 109, 125] }, ...s.targets.map((price) => ({ price, color: [69, 214, 160] }))]);
+    const form = new FormData();
+    form.set("chat_id", r.chat_id);
+    form.set("caption", `${symbol}: gold = entry, red dashed = stop, green dashed = target`);
+    form.set("photo", new Blob([new Uint8Array(png)], { type: "image/png" }), "chart.png");
+    await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: "POST", body: form, signal: AbortSignal.timeout(8000) });
+  } catch { /* pictures are optional */ }
 }

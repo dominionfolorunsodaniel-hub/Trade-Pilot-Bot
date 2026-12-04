@@ -10,6 +10,7 @@ export const items = [
   { href: "/dashboard/bots", label: "My bots", icon: Bot },
   { href: "/dashboard/bots/new", label: "New bot", icon: Plus },
   { href: "/dashboard/live", label: "Live chart", icon: ChartCandlestick },
+  { href: "/dashboard/anyapp", label: "Any trading app", icon: KeyRound },
   { href: "/dashboard/best", label: "Best option", icon: Activity },
   { href: "/dashboard/history", label: "Signal history", icon: Library },
   { href: "/dashboard/journal", label: "Journal", icon: Library },
