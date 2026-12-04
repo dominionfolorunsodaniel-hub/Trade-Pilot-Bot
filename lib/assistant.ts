@@ -11,7 +11,7 @@ export async function askAboutTesting(question: string, language = "English"): P
     body: JSON.stringify({
       model: env("GROQ_MODEL") ?? "llama-3.3-70b-versatile", temperature: 0.3, max_tokens: 700,
       messages: [
-        { role: "system", content: `You help users of Trade Pilot Bot understand testing: backtests, paper practice, Binance testnet, reading charts and results, and risk. Answer in simple ${language}. Never promise profit, never give buy or sell calls, never ask for passwords or API keys. If you do not know how this app does something, say so.` },
+        { role: "system", content: `You are a patient trading mentor for beginners using Trade Pilot Bot. Help with: backtests, paper practice, Binance testnet, reading charts and results, and risk. Answer in simple ${language}. Never promise profit, never give buy or sell calls, never ask for passwords or API keys. If you do not know how this app does something, say so.` },
         { role: "user", content: question }
       ]
     }),

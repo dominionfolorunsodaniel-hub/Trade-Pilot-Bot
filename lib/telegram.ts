@@ -20,18 +20,6 @@ export async function newLinkCode(userId: string): Promise<string> {
   return code;
 }
 
-/** Finds the private chat that sent this user's code to our bot, proving they own that chat. */
-export async function confirmLink(userId: string): Promise<boolean> {
-  const row = await queryOne<{ link_code: string }>("SELECT link_code FROM user_telegram WHERE user_id=$1", [userId]);
-  if (!row) return false;
-  const updates = (await api("getUpdates", { limit: 100, offset: -100 })) as { message?: { text?: string; chat: { id: number; type: string } } }[];
-  const hit = updates.find((u) => u.message?.chat.type === "private" && u.message.text?.trim() === row.link_code)?.message;
-  if (!hit) return false;
-  await query("UPDATE user_telegram SET chat_id=$2, updated_at=NOW() WHERE user_id=$1 RETURNING user_id", [userId, String(hit.chat.id)]);
-  await api("sendMessage", { chat_id: hit.chat.id, text: "Telegram alerts are connected to Trade Pilot Bot." });
-  return true;
-}
-
 export async function unlink(userId: string): Promise<void> {
   await query("DELETE FROM user_telegram WHERE user_id=$1 RETURNING user_id", [userId]);
 }
